@@ -2,34 +2,35 @@ pipeline {
     agent any
 
     stages {
-        stage('Build') {
+        stage('Build & Test (DEV)') {
             steps {
-                echo '=== Этап Build: компиляция Java-кода ==='
-                sh 'mvn compile'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                echo '=== Этап Test: запуск JUnit-тестов ==='
-                sh 'mvn test'
+                echo '=== Сборка проекта и запуск тестов для DEV-окружения ==='
+                // Команда 'package' автоматически выполнит и компиляцию, и тесты.
+                // Флаг -Pdev активирует настройки для DEV из вашего pom.xml.
+                sh 'mvn clean package -Pdev'
             }
         }
 
         stage('Project Information') {
             steps {
-                echo '=== Этап Project Information: сведения о Maven-проекте ==='
+                echo '=== Сведения о Maven-проекте ==='
+                // Оставляем вывод информации, если он вам необходим для логов
                 sh 'mvn help:evaluate -Dexpression=project.groupId -q -DforceStdout'
+                echo '' // Перенос строки для красоты в логах
                 sh 'mvn help:evaluate -Dexpression=project.artifactId -q -DforceStdout'
+                echo ''
                 sh 'mvn help:evaluate -Dexpression=project.version -q -DforceStdout'
+                echo ''
             }
         }
+    }
 
-        stage('Package') {
-            steps {
-                echo '=== Этап Package: сборка JAR ==='
-                sh 'mvn package -DskipTests12123'
-            }
+    post {
+        always {
+            echo '=== Сбор отчетов о результатах тестирования ==='
+            // Заставит Jenkins прочитать сгенерированные JUnit XML-отчеты
+            // и построить красивый график прохождения тестов на главной странице сборки.
+            junit '**/target/surefire-reports/*.xml'
         }
     }
 }

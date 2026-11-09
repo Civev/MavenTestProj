@@ -4,6 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
                              http://maven.apache.org/xsd/maven-4.0.0.xsd">
 
+
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>org.example</groupId>
@@ -18,28 +19,53 @@
         <app.env>default</app.env>
         <app.name>Fitness App (default)</app.name>
     </properties>
+
     <dependencies>
+        <!-- Зависимость для работы тестов JUnit 5 -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>5.14.0</version>
-            <scope>compile</scope>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
     <build>
+        <!-- Переопределяем директорию тестов, указывая на корень исходного кода -->
+        <testSourceDirectory>${project.basedir}/src/main/java</testSourceDirectory>
+
         <plugins>
+            <!-- Плагин для компиляции исходного кода -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
             </plugin>
 
+            <!-- Плагин Surefire: настраиваем точечный поиск тестов в вашей структуре пакетов -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <includes>
+                        <!-- Явно указываем плагину искать тесты внутри пакета org/example/Fitness/tests/ -->
+                        <include>**/org/example/Fitness/tests/**/*Test.java</include>
+                    </includes>
+                </configuration>
+            </plugin>
+
+            <!-- Плагин для сборки JAR: исключаем тестовые классы из финального приложения -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <version>3.4.1</version>
                 <configuration>
+                    <!-- Исключаем скомпилированные классы тестов из продакшн JAR-файла -->
+                    <excludes>
+                        <exclude>**/org/example/Fitness/tests/</exclude>
+                        <exclude>**/org/example/Fitness/tests/**</exclude>
+                    </excludes>
                     <archive>
                         <manifest>
                             <mainClass>org.example.Main</mainClass>
@@ -55,6 +81,7 @@
     </build>
 
     <profiles>
+        <!-- Профиль для среды разработки (DEV) -->
         <profile>
             <id>dev</id>
             <properties>
@@ -63,6 +90,7 @@
             </properties>
         </profile>
 
+        <!-- Профиль для прод-среды (PROD) -->
         <profile>
             <id>prod</id>
             <properties>

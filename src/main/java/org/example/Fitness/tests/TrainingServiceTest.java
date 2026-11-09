@@ -90,6 +90,21 @@ public class TrainingServiceTest {
         assertEquals(client1, training.Clients.get(0));
     }
 
+    @Test
+    void TryingAddClientToNotExistTraining()
+    {
+        Training training = new Training(
+                1,
+                "Силовая тренировка",
+                trainer,
+                3
+        );
+        service.createTraining(training);
+        boolean result = service.enrollClient(9999, client1);
+        assertFalse(result);
+
+    }
+
 
     // Тест 2.
     // Один и тот же клиент не может записаться
