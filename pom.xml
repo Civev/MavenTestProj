@@ -40,6 +40,14 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
+                <configuration>
+                    <!-- Исключаем тесты из основной компиляции (main compile), -->
+                    <!-- чтобы они не выдавали ошибки об отсутствии JUnit -->
+                    <excludes>
+                        <exclude>**/org/example/Fitness/tests/</exclude>
+                        <exclude>**/org/example/Fitness/tests/**</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
 
             <!-- Плагин Surefire: настраиваем точечный поиск тестов в вашей структуре пакетов -->
