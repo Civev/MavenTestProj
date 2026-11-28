@@ -13,4 +13,5 @@ public class Trainer {
         this.Exp = exp;
         this.Spec = spec;
     }
+
 }

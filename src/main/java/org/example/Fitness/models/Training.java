@@ -17,4 +17,5 @@ public class Training {
         this.MaxParticipants = maxParticipants;
         this.Clients = new ArrayList<>();
     }
+
 }

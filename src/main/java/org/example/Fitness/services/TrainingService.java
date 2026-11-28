@@ -33,4 +33,5 @@ public class TrainingService {
     public boolean removeClient(long trainingId, long clientId) {
         return repository.removeClientFromTraining(trainingId, clientId);
     }
+
 }

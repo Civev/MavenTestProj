@@ -1,6 +1,4 @@
 package org.example;
-
-
 import org.example.Fitness.models.Trainer;
 import org.example.Fitness.repository.IFitnessRepository;
 import org.example.Fitness.repository.FitnessRepository;
@@ -12,7 +10,6 @@ import org.example.Fitness.models.Training;
 import java.io.IOException;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
-import java.io.InputStream;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 
