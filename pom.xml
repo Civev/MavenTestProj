@@ -28,6 +28,20 @@
             <version>5.14.0</version>
             <scope>test</scope>
         </dependency>
+
+        <!-- API журналирования SLF4J -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>2.0.17</version>
+        </dependency>
+
+        <!-- Реализация журналирования Logback -->
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>1.5.18</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -47,6 +61,30 @@
                         <exclude>**/org/example/Fitness/tests/</exclude>
                         <exclude>**/org/example/Fitness/tests/**</exclude>
                     </excludes>
+                </configuration>
+            </plugin>
+
+            <!-- Статический анализ Java-кода с помощью Checkstyle -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.6.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>10.21.4</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <configLocation>${project.basedir}/checkstyle.xml</configLocation>
+                    <consoleOutput>true</consoleOutput>
+                    <failsOnError>true</failsOnError>
+                    <failOnViolation>true</failOnViolation>
+                    <includeTestSourceDirectory>false</includeTestSourceDirectory>
+                    <!-- Тесты физически находятся в src/main/java, но не относятся к анализируемому production-коду. -->
+                    <excludes>**/Fitness/tests/**</excludes>
+                    <violationSeverity>warning</violationSeverity>
                 </configuration>
             </plugin>
 
