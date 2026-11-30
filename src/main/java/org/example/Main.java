@@ -6,7 +6,10 @@ import  org.example.Fitness.services.TrainingService;
 import org.example.Fitness.models.Training;
 import  org.example.Fitness.models.Client;
 import org.example.Fitness.models.Training;
-
+import io.micrometer.prometheusmetrics.PrometheusConfig;
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
+import org.example.Fitness.services.MetricsService;
+import org.example.Fitness.services.PrometheusHttpServer;
 import java.io.IOException;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
@@ -27,9 +30,24 @@ public class Main {
         Attributes a = mf.getMainAttributes();
         System.out.println("env  = " + a.getValue("App-Env"));
         System.out.println("name = " + a.getValue("App-Name"));
+        PrometheusMeterRegistry registry =
+                new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+
+        MetricsService metricsService = new MetricsService(registry);
+
+        try {
+            PrometheusHttpServer metricsServer =
+                    new PrometheusHttpServer(registry, 8081);
+
+            metricsServer.start();
+
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to start metrics server", e);
+        }
         IFitnessRepository repository = new FitnessRepository();
 
-        TrainingService service = new TrainingService(repository);
+        TrainingService service =
+                new TrainingService(repository, metricsService);
 
 
         Trainer trainer1 = new Trainer(

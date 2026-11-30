@@ -41,6 +41,31 @@ pipeline {
                 sh 'mvn -B -Pdev package -DskipTests'
             }
         }
+        stage('Monitoring Health Check') {
+            steps {
+                echo '=== Проверка системы мониторинга ==='
+
+                sh '''
+                    echo "Проверка конфигурации Prometheus..."
+                    test -s monitoring/prometheus/prometheus.yml
+
+                    echo "Проверка Docker Compose..."
+                    test -s monitoring/prometheus/docker-compose.yml
+
+                    echo "Проверка доступности Prometheus..."
+                    curl --fail --silent --show-error \
+                        http://localhost:9090/-/healthy
+
+                    echo
+                    echo "Проверка доступности Grafana..."
+                    curl --fail --silent --show-error \
+                        http://localhost:3000/api/health
+
+                    echo
+                    echo "Система мониторинга доступна."
+                '''
+            }
+        }
 
         stage('Project Information') {
             steps {

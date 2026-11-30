@@ -1,18 +1,36 @@
+
 package org.example.Fitness.services;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.example.Fitness.repository.IFitnessRepository;
 import org.example.Fitness.models.Training;
 import org.example.Fitness.models.Client;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 import java.util.List;
 
 public class TrainingService {
 
-    private final IFitnessRepository repository;
+    private static final Logger logger =
+            LoggerFactory.getLogger(TrainingService.class);
 
+    private final IFitnessRepository repository;
+    private final MetricsService metrics;
+
+    // Старый конструктор сохраняем для существующих тестов
     public TrainingService(IFitnessRepository repository) {
+        this(repository, new MetricsService(new SimpleMeterRegistry()));
+    }
+
+    // Новый конструктор для приложения с Prometheus
+    public TrainingService(
+            IFitnessRepository repository,
+            MetricsService metrics
+    ) {
         this.repository = repository;
+        this.metrics = metrics;
     }
 
     public void createTraining(Training training) {
@@ -27,10 +45,10 @@ public class TrainingService {
         return repository.getAllTrainings();
     }
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(TrainingService.class);
-
     public boolean enrollClient(long trainingId, Client client) {
+
+        // Учитываем каждую попытку записи
+        metrics.recordEnrollmentAttempt();
 
         Training training = repository.getTraining(trainingId);
 
@@ -44,6 +62,10 @@ public class TrainingService {
         }
 
         if (training.Clients.size() >= training.MaxParticipants) {
+
+            // Учитываем попытку записи при отсутствии мест
+            metrics.recordFullTraining();
+
             logger.warn(
                     "Cannot enroll client {}: no available places in training {}",
                     client.Id,
@@ -56,6 +78,8 @@ public class TrainingService {
             boolean result = repository.addClientToTraining(trainingId, client);
 
             if (result) {
+                metrics.recordSuccessfulEnrollment();
+
                 logger.info(
                         "Client {} successfully enrolled in training {}",
                         client.Id,
@@ -80,5 +104,4 @@ public class TrainingService {
     public boolean removeClient(long trainingId, long clientId) {
         return repository.removeClientFromTraining(trainingId, clientId);
     }
-
 }
