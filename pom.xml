@@ -28,7 +28,19 @@
             <version>5.14.0</version>
             <scope>test</scope>
         </dependency>
+	<!-- Micrometer: сбор и хранение метрик приложения -->
+	<dependency>
+	    <groupId>io.micrometer</groupId>
+	    <artifactId>micrometer-core</artifactId>
+	    <version>1.15.5</version>
+	</dependency>
 
+	<!-- Prometheus Registry: экспорт метрик в формате Prometheus -->
+	<dependency>
+	    <groupId>io.micrometer</groupId>
+	    <artifactId>micrometer-registry-prometheus</artifactId>
+	    <version>1.15.5</version>
+	</dependency>
         <!-- API журналирования SLF4J -->
         <dependency>
             <groupId>org.slf4j</groupId>
