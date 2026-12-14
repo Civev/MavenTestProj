@@ -176,6 +176,15 @@
             </properties>
         </profile>
 
+        <!-- Профиль тестового окружения (TEST). Реальные лимиты загружаются из внешнего файла. -->
+        <profile>
+            <id>test</id>
+            <properties>
+                <app.env>test</app.env>
+                <app.name>Fitness App (TEST)</app.name>
+            </properties>
+        </profile>
+
         <!-- Профиль для прод-среды (PROD) -->
         <profile>
             <id>prod</id>

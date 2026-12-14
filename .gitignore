@@ -39,3 +39,15 @@ build/
 ### Mac OS ###
 .DS_Store
 dependency-reduced-pom.xml
+
+# Артефакты и локальные данные развертывания
+/Deployment/
+/deployment/
+*.log
+
+# Локальные секреты и конфигурации разработчика
+.env
+.env.*
+!.env.example
+config/local.properties
+config/secrets.properties
