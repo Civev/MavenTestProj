@@ -13,7 +13,6 @@ import org.example.Fitness.services.PrometheusHttpServer;
 import java.io.IOException;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
-import java.io.InputStream;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 
