@@ -15,10 +15,14 @@ import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
-
+import org.example.Fitness.config.ApplicationConfig;
 public class Main {
 
-    public static void main(String[] args) {
+   public static void main(String[] args) throws Exception {
+    if (args.length > 0 && "--smoke-test".equals(args[0])) {
+        runSmokeTest();
+        return;
+    }
         Manifest mf = null;
         try {
             mf = new Manifest(
@@ -210,5 +214,36 @@ public class Main {
                         "/" +
                         training.MaxParticipants
         );
+    }
+   private static void runSmokeTest() throws Exception {
+        ApplicationConfig config = ApplicationConfig.load();
+    
+        System.out.println("Environment: " + config.getEnvironment());
+        System.out.println("Max training participants: "
+                + config.getMaxTrainingParticipants());
+        System.out.println("Max active bookings per client: "
+                + config.getMaxActiveBookingsPerClient());
+    
+        java.net.HttpURLConnection connection =
+                (java.net.HttpURLConnection)
+                        new java.net.URL("http://localhost:8081/metrics")
+                                .openConnection();
+    
+        connection.setConnectTimeout(3000);
+        connection.setReadTimeout(3000);
+    
+        try {
+            int status = connection.getResponseCode();
+    
+            if (status != 200) {
+                throw new IllegalStateException(
+                        "Prometheus endpoint returned HTTP " + status);
+            }
+    
+            System.out.println("Prometheus endpoint: OK");
+            System.out.println("SMOKE_TEST_OK");
+        } finally {
+            connection.disconnect();
+        }
     }
 }
