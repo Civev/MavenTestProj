@@ -19,6 +19,7 @@ public class TrainingService {
     private final IFitnessRepository repository;
     private final MetricsService metrics;
     private final ApplicationConfig config;
+    private final NotificationService notificationService;
 
     public TrainingService(
             IFitnessRepository repository,
@@ -27,7 +28,8 @@ public class TrainingService {
         this(
                 repository,
                 new MetricsService(new SimpleMeterRegistry()),
-                config
+                config,
+                new ConsoleNotificationService()
         );
     }
 
@@ -36,13 +38,60 @@ public class TrainingService {
             MetricsService metrics,
             ApplicationConfig config
     ) {
+        this(
+                repository,
+                metrics,
+                config,
+                new ConsoleNotificationService()
+        );
+    }
+
+    public TrainingService(
+            IFitnessRepository repository,
+            MetricsService metrics,
+            ApplicationConfig config,
+            NotificationService notificationService
+    ) {
         this.repository = repository;
         this.metrics = metrics;
         this.config = config;
+        this.notificationService = notificationService;
     }
 
     public void createTraining(Training training) {
+        logger.info("Training creation started");
+        if (training == null) {
+            metrics.recordApplicationError();
+            logger.error("Training creation rejected: training is null");
+            throw new IllegalArgumentException("Training must not be null");
+        }
+        if (training.Id <= 0) {
+            metrics.recordApplicationError();
+            logger.warn("Training creation rejected: invalid training id {}", training.Id);
+            throw new IllegalArgumentException("Training id must be positive");
+        }
+        if (training.Name == null || training.Name.isBlank()) {
+            metrics.recordApplicationError();
+            logger.warn("Training creation rejected: empty training name");
+            throw new IllegalArgumentException("Training name must not be empty");
+        }
+        if (training.MaxParticipants <= 0) {
+            metrics.recordApplicationError();
+            logger.warn(
+                    "Training creation rejected: invalid participant capacity {}",
+                    training.MaxParticipants
+            );
+            throw new IllegalArgumentException(
+                    "Training participant capacity must be positive"
+            );
+        }
+        if (repository.getTraining(training.Id) != null) {
+            metrics.recordApplicationError();
+            logger.warn("Training creation rejected: duplicate training id {}", training.Id);
+            throw new IllegalArgumentException("Training id already exists");
+        }
         repository.addTraining(training);
+        logger.info("Training {} created successfully", training.Id);
     }
 
     public Training getTraining(long id) {
@@ -54,7 +103,20 @@ public class TrainingService {
     }
 
     public boolean enrollClient(long trainingId, Client client) {
+        logger.info("Enrollment started for training {}", trainingId);
         metrics.recordEnrollmentAttempt();
+
+        if (trainingId <= 0) {
+            logger.warn("Enrollment rejected: invalid training id {}", trainingId);
+            metrics.recordFailedEnrollment("invalid_training_id");
+            return false;
+        }
+        if (client == null || client.Id <= 0
+                || client.Name == null || client.Name.isBlank()) {
+            logger.warn("Enrollment rejected: invalid client data");
+            metrics.recordFailedEnrollment("invalid_client");
+            return false;
+        }
 
         Training training = repository.getTraining(trainingId);
         if (training == null) {
@@ -63,6 +125,7 @@ public class TrainingService {
                     client.Id,
                     trainingId
             );
+            metrics.recordFailedEnrollment("training_not_found");
             return false;
         }
 
@@ -73,6 +136,7 @@ public class TrainingService {
 
         if (training.Clients.size() >= trainingLimit) {
             metrics.recordFullTraining();
+            metrics.recordFailedEnrollment("training_full");
             logger.warn(
                     "Cannot enroll client {}: training {} reached participant limit {}",
                     client.Id,
@@ -93,19 +157,41 @@ public class TrainingService {
                     client.Id,
                     config.getMaxActiveBookingsPerClient()
             );
+            metrics.recordFailedEnrollment("active_booking_limit");
             return false;
         }
 
         boolean result = repository.addClientToTraining(trainingId, client);
-        if (result) {
-            metrics.recordSuccessfulEnrollment();
-            logger.info(
-                    "Client {} successfully enrolled in training {}",
+        if (!result) {
+            logger.warn(
+                    "Enrollment rejected for client {} in training {}",
                     client.Id,
                     trainingId
             );
+            metrics.recordFailedEnrollment("duplicate_or_repository_rejection");
+            return false;
         }
-        return result;
+
+        metrics.recordSuccessfulEnrollment();
+        logger.info(
+                "Client {} successfully enrolled in training {}",
+                client.Id,
+                trainingId
+        );
+        try {
+            notificationService.sendNotification(
+                    "Client " + client.Id + " enrolled in training " + trainingId
+            );
+        } catch (IllegalStateException exception) {
+            metrics.recordNotificationFailure();
+            logger.error(
+                    "Enrollment notification failed for client {} and training {}: {}",
+                    client.Id,
+                    trainingId,
+                    exception.getMessage()
+            );
+        }
+        return true;
     }
 
     public boolean removeClient(long trainingId, long clientId) {
@@ -121,6 +207,7 @@ public class TrainingService {
             logger.warn(
                     "Administrative cancellation rejected: invalid or missing secret"
             );
+            metrics.recordFailedEnrollment("invalid_admin_secret");
             return false;
         }
 
@@ -132,6 +219,8 @@ public class TrainingService {
                     trainingId,
                     clientId
             );
+        } else {
+            metrics.recordFailedEnrollment("cancellation_target_not_found");
         }
         return cancelled;
     }

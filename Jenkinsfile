@@ -62,6 +62,13 @@ pipeline {
             }
         }
 
+        stage('Reliability Testing') {
+            steps {
+                echo '=== Дополнительные проверки надежности приложения ==='
+                sh 'mvn -B -Pdev -Dtest=TrainingReliabilityTest test'
+            }
+        }
+
         stage('Package') {
             steps {
                 echo '=== Сборка исполняемого JAR ==='

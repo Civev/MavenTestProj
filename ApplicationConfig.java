@@ -8,10 +8,16 @@ import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Загружает и проверяет внешнюю конфигурацию приложения.
  */
 public final class ApplicationConfig {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(ApplicationConfig.class);
 
     private final String environment;
     private final int maxTrainingParticipants;
@@ -45,6 +51,7 @@ public final class ApplicationConfig {
             } else if ("test.properties".equals(fileName)) {
                 environment = "test";
             } else {
+                logger.error("Некорректное имя файла конфигурации: {}", configFile);
                 throw new IllegalArgumentException(
                         "Имя файла app.config должно быть dev.properties или test.properties: "
                                 + configFile
@@ -62,6 +69,7 @@ public final class ApplicationConfig {
             environment = System.getenv("APP_ENV");
         }
         if (environment == null || environment.isBlank()) {
+            logger.error("Не задано окружение приложения");
             throw new IllegalStateException(
                     "Не задано окружение. Используйте -Dapp.config=<путь> "
                             + "или APP_ENV=dev/test."
@@ -97,6 +105,7 @@ public final class ApplicationConfig {
         try (InputStream input = Files.newInputStream(configFile)) {
             properties.load(input);
         } catch (IOException exception) {
+            logger.error("Не удалось загрузить конфигурацию: {}", configFile, exception);
             throw new IllegalStateException(
                     "Не удалось загрузить конфигурацию: " + configFile,
                     exception
@@ -124,6 +133,7 @@ public final class ApplicationConfig {
 
     private static void validateEnvironment(String environment) {
         if (!"dev".equals(environment) && !"test".equals(environment)) {
+            logger.warn("Отклонено неизвестное окружение: {}", environment);
             throw new IllegalArgumentException(
                     "Неизвестное окружение '" + environment
                             + "'. Допустимые значения: dev, test."
@@ -138,6 +148,7 @@ public final class ApplicationConfig {
     ) {
         String value = properties.getProperty(key);
         if (value == null || value.isBlank()) {
+            logger.error("В конфигурации {} отсутствует параметр {}", configFile, key);
             throw new IllegalArgumentException(
                     "В файле " + configFile
                             + " отсутствует обязательный параметр " + key
@@ -147,12 +158,14 @@ public final class ApplicationConfig {
         try {
             int parsed = Integer.parseInt(value.trim());
             if (parsed <= 0) {
+                logger.error("Параметр {} должен быть больше нуля: {}", key, value);
                 throw new IllegalArgumentException(
                         "Параметр " + key + " должен быть больше нуля: " + value
                 );
             }
             return parsed;
         } catch (NumberFormatException exception) {
+            logger.error("Параметр {} должен быть целым числом: {}", key, value);
             throw new IllegalArgumentException(
                     "Параметр " + key + " должен быть целым числом: " + value,
                     exception
